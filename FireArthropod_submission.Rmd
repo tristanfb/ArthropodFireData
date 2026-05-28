@@ -1,0 +1,2708 @@
+---
+title: "Insect_Rmd3_submission"
+author: "TristanFB"
+date: "2025-12-22"
+output: word_document
+---
+
+```{r setup, echo=FALSE}
+library(lme4)
+library(vcd)
+library(tidyverse)
+library(ggplot2)
+library(ggpubr)
+
+setwd("C:/Users/trist/Documents")
+insect = read.csv("InsectData_R3_submission.csv")
+insect$Year<-as.factor(insect$Year)
+insect$Order[insect$Order=="Blattaria"] <- "Blattodea"
+insect$Order[insect$Order=="Isoptera"] <- "Blattodea"
+insect$Order[insect$Order=="Aranae"] <- "Araneae"
+insect$Order[insect$Order=="Homoptera"] <- "Hemiptera"
+
+insect <- insect %>%
+  group_by(across(-c(TotalCount, TotalInd, Number.of.Orders, X0.0.5, X0.5.1, X1.1.5, X1.5.2, X.2.cm
+  ))) %>%
+  summarise(
+    TotalInd = sum(TotalInd, na.rm = TRUE),
+    Number.of.Orders = sum(Number.of.Orders, na.rm = TRUE),
+    X0.0.5 = sum(X0.0.5, na.rm = TRUE),
+    X0.5.1 = sum(X0.5.1, na.rm = TRUE),
+    X1.1.5 = sum(X1.1.5, na.rm = TRUE),
+    X1.5.2 = sum(X1.5.2, na.rm = TRUE),
+    X.2.cm = sum(X.2.cm, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+insect$X0.0.5[is.na(insect$X0.0.5)] <- 0
+insect$X0.5.1[is.na(insect$X0.5.1)] <- 0
+insect$X1.1.5[is.na(insect$X1.1.5)] <- 0
+insect$X1.5.2[is.na(insect$X1.5.2)] <- 0
+insect$X.2.cm[is.na(insect$X.2.cm)] <- 0
+
+insect$Total1 <- insect$X0.0.5 + insect$X0.5.1 + insect$X1.1.5 + insect$X1.5.2 + insect$X.2.cm
+insect$Big <- insect$X1.1.5 +insect$X1.5.2 + insect$X.2.cm
+
+insect$burn1[insect$Burn.History == "Once-Burned" | insect$Burn.History == "Twice-Burned"] <-  -1
+insect$Distance2 <- insect$Distance1 * insect$burn1
+insect$Distance2[(insect$Burn.History == "Once-Burned" | insect$Burn.History == "Twice-Burned") & insect$Distance==0] <- -10
+insect$Distance2[(insect$Burn.History == "Unburned") & insect$Distance==0] <- 10
+
+insect_2022 <- insect %>% filter (Year == 2022)
+insect_2023 <- insect %>% filter (Year == 2023)
+
+insect_2023_stickypitfall <- insect_2023 %>% filter (Trap.Type != "Light")
+insect_2022_stickypitfall <- insect_2022 %>% filter (Trap.Type != "Light")
+insect_2022_light <- insect_2022 %>% filter (Trap.Type == "Light")
+insect_2023_light <- insect_2023 %>% filter (Trap.Type == "Light")
+
+
+##LIGHT 2022 1B
+insect_2022_light_1B <- insect_2022_light %>% filter ( Transect != "T3" & Transect != "T1C" & Transect != "T2C" & Transect != "T1B" & Transect != "T1U" )
+insect_2022_light_1B <- insect_2022_light_1B  %>% filter ( Burn.History != "Twice-Burned")
+#size_2022_1B <- insect_2022_1B %>% group_by(Burn.History) %>% summarise(X0.0.5 = sum(X0.0.5), X0.5.1 = sum(X0.5.1), X1.1.5 = sum(X1.1.5), X1.5.2 = sum(X1.5.2), X.2.cm = sum(X.2.cm))
+
+insect_2022_light_1B_test <- insect_2022_light_1B %>% group_by(Burn.History, Order) %>% summarise(Mean = mean(Total1))
+insect_2022_light_1B_test$Mean <- round(insect_2022_light_1B_test$Mean*10)/10
+insect_2022_light_1B_test <- insect_2022_light_1B_test %>% pivot_wider(names_from = Burn.History, values_from = Mean)
+
+##LIGHT 2023 1B
+insect_2023_light_1B <- insect_2023_light %>% filter ( Transect != "T3" & Transect != "T1C" & Transect != "T2C" & Transect != "T1B" & Transect != "T1U" )
+insect_2023_light_1B <- insect_2023_light_1B  %>% filter ( Burn.History != "Twice-Burned")
+#size_2023_1B <- insect_2023_1B %>% group_by(Burn.History) %>% summarise(X0.0.5 = sum(X0.0.5), X0.5.1 = sum(X0.5.1), X1.1.5 = sum(X1.1.5), X1.5.2 = sum(X1.5.2), X.2.cm = sum(X.2.cm))
+
+insect_2023_light_1B_test <- insect_2023_light_1B %>% group_by(Burn.History, Order) %>% summarise(Mean = mean(Total1))
+insect_2023_light_1B_test$Mean <- round(insect_2023_light_1B_test$Mean*10)/10
+insect_2023_light_1B_test <- insect_2023_light_1B_test %>% pivot_wider(names_from = Burn.History, values_from = Mean)
+
+##LIGHT 2022 2B
+insect_2022_light_2B <- insect_2022_light %>% filter ( Transect != "T2" & Transect != "T1C" & Transect != "T2C" & Transect != "T2B" & Transect != "T2U" & Transect != "T3U" & Transect != "T3B")
+insect_2022_light_2B <- insect_2022_light_2B  %>% filter ( Burn.History != "Once-Burned")
+#size_2022_1B <- insect_2022_1B %>% group_by(Burn.History) %>% summarise(X0.0.5 = sum(X0.0.5), X0.5.1 = sum(X0.5.1), X1.1.5 = sum(X1.1.5), X1.5.2 = sum(X1.5.2), X.2.cm = sum(X.2.cm))
+
+insect_2022_light_2B_test <- insect_2022_light_2B %>% group_by(Burn.History, Order) %>% summarise(Mean = mean(Total1))
+insect_2022_light_2B_test$Mean <- round(insect_2022_light_2B_test$Mean*10)/10
+insect_2022_light_2B_test <- insect_2022_light_2B_test %>% pivot_wider(names_from = Burn.History, values_from = Mean)
+
+
+##LIGHT 2023 2B
+insect_2023_light_2B <- insect_2023_light %>% filter ( Transect != "T2" & Transect != "T1C" & Transect != "T2C" & Transect != "T2B" & Transect != "T2U" & Transect != "T3U" & Transect != "T3B")
+insect_2023_light_2B <- insect_2023_light_2B  %>% filter ( Burn.History != "Once-Burned")
+#size_2023_1B <- insect_2023_1B %>% group_by(Burn.History) %>% summarise(X0.0.5 = sum(X0.0.5), X0.5.1 = sum(X0.5.1), X1.1.5 = sum(X1.1.5), X1.5.2 = sum(X1.5.2), X.2.cm = sum(X.2.cm))
+  
+insect_2023_light_2B_test <- insect_2023_light_2B %>% group_by(Burn.History, Order) %>% summarise(Mean = mean(Total1))
+insect_2023_light_2B_test$Mean <- round(insect_2023_light_2B_test$Mean*10)/10
+insect_2023_light_2B_test <- insect_2023_light_2B_test %>% pivot_wider(names_from = Burn.History, values_from = Mean)
+
+```
+
+
+```{r Count Comparisons}
+#STICKY PITFALL ONCE BURNED 2023
+#1B  - T1B vs T1U - 1
+#    - T3B vs T3U - 4
+#    - T2 vs T1 - 4  
+#    - T2B vs T2U - 7 (All)
+
+insect_2022_stickypitfall_1B <- insect_2022_stickypitfall %>% filter ( Transect != "T1C" & Transect != "T2C")
+insect_2022_stickypitfall_1B <- insect_2022_stickypitfall_1B  %>% filter ( Burn.History != "Twice-Burned" & Burn.History != "Thrice-Burned")
+
+insect_2022_stickypitfall_2B <- insect_2022_stickypitfall %>% filter ( Transect != "T1C" & Transect != "T2C")
+insect_2022_stickypitfall_2B <- insect_2022_stickypitfall_2B  %>% filter ( Burn.History != "Once-Burned")
+
+insect_2023_stickypitfall_1B <- insect_2023_stickypitfall %>% filter ( Transect != "T1C" & Transect != "T2C")
+insect_2023_stickypitfall_1B <- insect_2023_stickypitfall_1B  %>% filter ( Burn.History != "Twice-Burned" & Burn.History != "Thrice-Burned")
+
+insect_2023_stickypitfall_2B <- insect_2023_stickypitfall %>% filter ( Transect != "T1C" & Transect != "T2C")
+insect_2023_stickypitfall_2B <- insect_2023_stickypitfall_2B  %>% filter ( Burn.History != "Once-Burned")
+```
+
+```{r environment}
+library(lme4)
+library(lmerTest)
+library(glmmTMB)
+trees <- read.csv("~/Field Data/BotanicalPlots_Trees.csv")
+trees <- trees %>% filter(Meter!="50") %>% filter(DBH.cm >2.4)
+trees$basalarea <- pi*((trees$DBH.cm/2)^2)
+
+trees$Burn.History <- 0
+trees$Burn.History[trees$Transect=="T3B" & is.na(trees$Meter)] <- "Once-Burned"
+trees$Burn.History[trees$Transect=="T3U" | trees$Transect=="T2U" |trees$Transect=="T1U" | trees$Transect=="T1"] <- "1Unburned"
+trees$Burn.History[trees$Transect=="T1C" | trees$Transect=="T2C" ] <- "Control"
+trees$Burn.History[(trees$Transect=="T1B" & trees$Meter <= 100 )| trees$Transect=="T2B" | (trees$Transect=="T3B" & trees$Meter < 400 )| (trees$Transect=="T2" & trees$Meter <= 300 )] <- "Once-Burned"
+trees$Burn.History[(trees$Transect=="T1B" & trees$Meter > 100 ) | (trees$Transect=="T3B" & trees$Meter >= 400 ) | trees$Transect=="T3" | (trees$Transect=="T2" & trees$Meter >= 400 )] <- "Multi-Burned"
+
+trees$Comparison <- 0
+trees$Comparison[trees$Transect=="T1U" | trees$Transect=="T1B"  ] <- "JBA1"
+trees$Comparison[trees$Transect=="T2B" | trees$Transect=="T2U" ] <- "JBA2"
+trees$Comparison[trees$Transect=="T3U" | trees$Transect=="T3B" ] <- "JBA3"
+trees$Comparison[trees$Transect=="T3" | trees$Transect=="T2" |trees$Transect=="T1" ] <- "Maev"
+trees <- trees %>% filter(Burn.History != "Control")
+
+df_TBA <- trees %>%
+  group_by(Year, Transect, Burn.History, Meter,Comparison) %>%
+  summarise(
+    TBA = sum(basalarea, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+df_TBA2 <- df_TBA  %>%
+  group_by(Year, Burn.History) %>%
+  summarise(
+    TBA = mean(TBA, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+
+########
+TBA_2022 <- df_TBA %>% filter(Year=="2022")
+
+lm_tba <- lmer(TBA ~ Burn.History + (1|Comparison),data=TBA_2022)
+summary(lm_tba)
+coefs_tba_2022<- as.data.frame(summary(lm_tba)$coefficients)
+coefs_tba_2022$Variable <- "tba"
+coefs_tba_2022$Year <- "2022"
+##view(coefs_tba_2022)
+
+TBA_2023 <- df_TBA %>% filter(Year=="2023")
+
+lm_tba <- lmer(TBA ~ Burn.History + (1|Comparison),data=TBA_2023)
+summary_tba<-summary(lm_tba)
+##view(summary(lm_tba)$coefficients)
+
+#########################################################
+
+seedsap <- read.csv("~/Field Data/BotanicalPlots_Saplings.csv")
+seedsap <- seedsap %>% filter(Meter!="50")
+
+
+seedsap$Burn.History <- 0
+seedsap$Burn.History[seedsap$Transect=="T3B" & is.na(seedsap$Meter)] <- "Once-Burned"
+seedsap$Burn.History[seedsap$Transect=="T3U" | seedsap$Transect=="T2U" |seedsap$Transect=="T1U" | seedsap$Transect=="T1"] <- "1Unburned"
+seedsap$Burn.History[seedsap$Transect=="T1C" | seedsap$Transect=="T2C" ] <- "Control"
+seedsap$Burn.History[(seedsap$Transect=="T1B" & seedsap$Meter <= 100 )| seedsap$Transect=="T2B" | (seedsap$Transect=="T3B" & seedsap$Meter < 400 )| (seedsap$Transect=="T2" & seedsap$Meter <= 300 )] <- "Once-Burned"
+seedsap$Burn.History[(seedsap$Transect=="T1B" & seedsap$Meter > 100 ) | (seedsap$Transect=="T3B" & seedsap$Meter >= 400 ) | seedsap$Transect=="T3" | (seedsap$Transect=="T2" & seedsap$Meter >= 400 )] <- "Multi-Burned"
+
+seedsap$Comparison <- 0
+seedsap$Comparison[seedsap$Transect=="T1U" | seedsap$Transect=="T1B"  ] <- "JBA1"
+seedsap$Comparison[seedsap$Transect=="T2B" | seedsap$Transect=="T2U" ] <- "JBA2"
+seedsap$Comparison[seedsap$Transect=="T3U" | seedsap$Transect=="T3B" ] <- "JBA3"
+seedsap$Comparison[seedsap$Transect=="T3" | seedsap$Transect=="T2" |seedsap$Transect=="T1" ] <- "Maev"
+seedsap <- seedsap %>% filter(Burn.History != "Control")
+seedsap <- seedsap %>% filter(Comparison!="Maev")
+
+df_seedsap <- seedsap %>%
+  group_by(Year, Transect, Burn.History, Meter,Comparison) %>%
+  summarise(
+    sap = sum(Sp.2.5cmDBH, na.rm = TRUE),
+    seed1 = sum(Sd.1m, na.rm = TRUE),
+    seed0.5 = sum(Sd.0.5m, na.rm = TRUE),
+    .groups = "drop"
+  )
+df_seedsap$seed <- df_seedsap$seed1 + df_seedsap$seed0.5
+
+df_seedsap2 <- df_seedsap %>%
+  group_by(Year,  Burn.History) %>%
+  summarise(
+    sap = mean(sap, na.rm = TRUE),
+    seed = mean(seed, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+
+
+##########
+seedsap_2022 <- df_seedsap %>% filter(Year=="2022")
+
+lm_ss <- lmer(sap ~ Burn.History + (1|Comparison),data=seedsap_2022)
+view(summary(lm_ss)$coefficients)
+
+  m_pois <- glmer(sap ~ Burn.History + (1|Comparison), data = seedsap_2022,family = poisson)
+
+  m_nb <- glmmTMB(sap ~ Burn.History + (1|Comparison),data = seedsap_2022,family = nbinom2)
+
+AIC(lm_ss, m_pois, m_nb)
+#lm_ss is best
+
+
+lm_ss <- lmer(seed ~ Burn.History + (1|Comparison),data=seedsap_2022)
+view(summary(lm_ss)$coefficients)
+  m_pois <- glmer(seed ~ Burn.History + (1|Comparison), data = seedsap_2022,family = poisson)
+  m_nb <- glmmTMB(seed ~ Burn.History + (1|Comparison),data = seedsap_2022,family = nbinom2)
+AIC(lm_ss, m_pois, m_nb)
+#lm_ss is best
+
+
+seedsap_2023 <- df_seedsap %>% filter(Year=="2023")
+
+lm_ss <- lmer(sap ~ Burn.History + (1|Comparison),data=seedsap_2023)
+view(summary(lm_ss)$coefficients)
+  m_pois <- glmer(sap ~ Burn.History + (1|Comparison), data = seedsap_2023,family = poisson)
+  m_nb <- glmmTMB(sap ~ Burn.History + (1|Comparison),data = seedsap_2023,family = nbinom2)
+AIC(lm_ss, m_pois, m_nb)
+#_lm_ss is best
+
+ 
+lm_ss <- lmer(seed ~ Burn.History + (1|Comparison),data=seedsap_2023)
+view(summary(lm_ss)$coefficients)
+  m_pois <- glmer(seed ~ Burn.History + (1|Comparison), data = seedsap_2023,family = poisson)
+  m_nb <- glmmTMB(seed ~ Burn.History + (1|Comparison),data = seedsap_2023,family = nbinom2)
+AIC(lm_ss, m_pois, m_nb)
+#_lm_ss is best
+
+#####################################
+
+botextra <- read.csv("~/Field Data/BotExtra_R2.csv")
+botextra <- botextra %>% filter(Meter!="50")
+
+botextra$Burn.History <- 0
+botextra$Burn.History[botextra$Transect=="T3B" & is.na(botextra$Meter)] <- "Once-Burned"
+botextra$Burn.History[botextra$Transect=="T3U" | botextra$Transect=="T2U" |botextra$Transect=="T1U" | botextra$Transect=="T1"] <- "1Unburned"
+botextra$Burn.History[botextra$Transect=="T1C" | botextra$Transect=="T2C" ] <- "Control"
+botextra$Burn.History[(botextra$Transect=="T1B" & botextra$Meter <= 100 )| botextra$Transect=="T2B" | (botextra$Transect=="T3B" & botextra$Meter < 400 )| (botextra$Transect=="T2" & botextra$Meter <= 300 )] <- "Once-Burned"
+botextra$Burn.History[(botextra$Transect=="T1B" & botextra$Meter > 100 ) | (botextra$Transect=="T3B" & botextra$Meter >= 400 ) | botextra$Transect=="T3" | (botextra$Transect=="T2" & botextra$Meter >= 400 )] <- "Multi-Burned"
+
+botextra$Comparison <- 0
+botextra$Comparison[botextra$Transect=="T1U" | botextra$Transect=="T1B"  ] <- "JBA1"
+botextra$Comparison[botextra$Transect=="T2B" | botextra$Transect=="T2U" ] <- "JBA2"
+botextra$Comparison[botextra$Transect=="T3U" | botextra$Transect=="T3B" ] <- "JBA3"
+botextra$Comparison[botextra$Transect=="T3" | botextra$Transect=="T2" |botextra$Transect=="T1" ] <- "Maev"
+botextra <- botextra %>% filter(Burn.History != "Control")
+
+df_be <- botextra %>%
+  group_by(Year, Transect, Burn.History, Meter,Comparison) %>%
+  summarise(
+    CH = mean(Canopyheight.m, na.rm = TRUE),
+    LM = mean(Litter.mass.g, na.rm = TRUE),
+    LH = mean(H.Litter.cm, na.rm = TRUE),
+    Leaf = mean(Leaf, na.rm = TRUE),
+    Canopy = mean(Canopy..3, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+df_be2 <- df_be %>%
+  group_by(Year, Burn.History) %>%
+  summarise(
+    CH = mean(CH, na.rm = TRUE),
+    LM = mean(LM, na.rm = TRUE),
+    LH = mean(LH, na.rm = TRUE),
+    Leaf = mean(Leaf, na.rm = TRUE),
+    Canopy = mean(Canopy, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+be_2022 <- df_be %>% filter(Year=="2022")
+
+lm_be <- lmer(CH ~ Burn.History + (1|Comparison),data=be_2022)
+#view(summary(lm_be)$coefficients)
+
+
+lm_be <- lmer(Leaf ~ Burn.History + (1|Comparison),data=be_2022)
+#view(summary(lm_be)$coefficients)
+
+
+lm_be <- lmer(Canopy ~ Burn.History + (1|Comparison),data=be_2022)
+#view(summary(lm_be)$coefficients)
+
+
+be_2023 <- df_be %>% filter(Year=="2023")
+
+lm_be <- lmer(CH ~ Burn.History + (1|Comparison),data=be_2023)
+#view(summary(lm_be)$coefficients)
+
+ 
+lm_be <- lmer(LM ~ Burn.History + (1|Comparison),data=be_2023)
+#view(summary(lm_be)$coefficients)
+
+lm_be <- lmer(LH ~ Burn.History + (1|Comparison),data=be_2023)
+#view(summary(lm_be)$coefficients)
+ 
+lm_be <- lmer(Leaf ~ Burn.History + (1|Comparison),data=be_2023)
+#view(summary(lm_be)$coefficients)
+
+lm_be <- lmer(Canopy ~ Burn.History + (1|Comparison),data=be_2023)
+#view(summary(lm_be)$coefficients)
+
+```
+
+```{r add environmental covariates}
+library(data.table)
+
+# Convert to data.table
+#the "transect" variable is inherited from the other script TransectCovariates.R that should be run to generate transect
+setDT(insect)
+setDT(transect)
+
+# Set keys
+transect$Distance <- transect$Meter
+setkey(transect, Transect,  Distance)
+setkey(insect, Transect,  Distance)
+
+# Rolling join to nearest Meter
+insect[, ManualSlope :=
+         transect[insect, ManualSlope, roll = "nearest"]]
+
+insect[, WaterDist :=
+         transect[insect, WaterDist, roll = "nearest"]]
+
+insect[, ForestEdge :=
+         transect[insect, ForestEdge, roll = "nearest"]]
+
+insect[, Elevation :=
+         transect[insect, Elevation, roll = "nearest"]]
+```
+
+```{r Light 2022 glmms}
+fit_and_select <- function(df) {
+
+  # Fit Poisson first (fallback model)
+  m_pois <- glmer(
+    Total1 ~ Burn.History + (1 | Comparison),
+    data = df,
+    family = poisson)
+
+  # Try Negative Binomial model
+  m_nb <- tryCatch(
+    glmmTMB(
+      Total1 ~ Burn.History + (1 | Comparison),
+      data = df,
+      family = nbinom2),
+    error = function(e) NULL)
+
+  # Always prefer NB if it fit successfully
+  if (!is.null(m_nb)) {
+
+
+sim <- simulateResiduals(m_pois)    
+disptest<- testDispersion(sim)
+
+    list(
+      best_model_name = "m_nb",
+      best_model = m_nb,
+      AIC_table = AIC(m_pois, m_nb),
+      poisson = m_pois,
+      nb = m_nb,
+      zinb = NULL,
+      zinb2 = NULL, 
+      Overdisp_p = disptest$p.value)
+
+  } else {
+
+    # Fallback to Poisson only if NB fails
+    list(
+      best_model_name = "m_pois",
+      best_model = m_pois,
+      AIC_table = AIC(m_pois),
+      poisson = m_pois,
+      nb = NULL,
+      zinb = NULL,
+      zinb2 = NULL,
+      Overdisp_p = "NA")}
+}
+
+extract_model_stats <- function(model) {
+  coefs <- if (inherits(model, "glmerMod")) {
+    as.data.frame(summary(model)$coefficients)
+  } else {
+    as.data.frame(summary(model)$coefficients$cond)
+  }
+
+  list(
+    coef_table = coefs,
+    p_values = coefs$`Pr(>|z|)`
+  )
+}
+
+
+df <- insect_2022_light  %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+####LOOP BY ORDERS#########################
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance,Order) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+df <- df_sub %>%
+  group_by(Order) %>%
+  filter(sum(Total1, na.rm = TRUE) > 0) %>%
+  ungroup()
+
+df <- df %>% filter(Order!="Mantodea" & Order!="Odonata")
+orders <- unique(df$Order)
+
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+  df_o$Comparison <- factor(df_o$Comparison)
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Once-Burned", "Multi-Burned")
+  )
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name
+    ) %>%
+   dplyr::select(Order1, term, everything())
+})
+
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Once-Burned` <- signif(summary2$`p_Once-Burned`, 2)
+summary2$`p_Multi-Burned` <- signif(summary2$`p_Multi-Burned`, 2)
+
+
+################################
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "Total")
+
+
+coef_table$Order1 <- "Total"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+summary1$term <- gsub("Burn.History", "", summary1$term)
+summary1$model <- gsub("m_", "", summary1$model)
+
+##################No ants
+df <- insect_2022_light %>% filter(Trap.Type=="Light") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+df <- df %>% filter(Order!="Hymenoptera")
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "TotalNoAnts")
+
+
+coef_table$Order1 <- "TotalNoAnts"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+summary1$term[summary1$term=="Burn.HistoryOnce-Burned"] <- "Once-Burned"
+summary1$term[summary1$term=="Burn.HistoryMulti-Burned"] <- "Multi-Burned"
+#######
+
+cols_to_round <- c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
+summary1[cols_to_round] <- lapply(summary1[cols_to_round], function(x) signif(x, 3))
+
+Light_2022_glmm1 <- summary1
+write.csv(Light_2022_glmm1, "insectresults_Light_2022_glmm1.csv", row.names = FALSE)
+Light_2022_glmm2 <- summary2
+write.csv(Light_2022_glmm2, "insectresults_Light_2022_glmm2.csv", row.names = FALSE)
+
+```
+
+```{r Light 2023 glmms}
+df <- insect_2023_light  %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+####LOOP BY ORDERS#########################
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance,Order) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+df <- df_sub %>%
+  group_by(Order) %>%
+  filter(sum(Total1, na.rm = TRUE) > 0) %>%
+  ungroup()
+
+df <- df %>% filter(Order!="Mantodea" & Order!="Odonata"& Order!="Araneae")
+orders <- unique(df$Order)
+
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+  df_o$Comparison <- factor(df_o$Comparison)
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Once-Burned", "Multi-Burned")
+  )
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name
+    ) %>%
+   dplyr::select(Order1, term, everything())
+})
+
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Once-Burned` <- signif(summary2$`p_Once-Burned`, 2)
+summary2$`p_Multi-Burned` <- signif(summary2$`p_Multi-Burned`, 2)
+
+
+################################
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "Total")
+
+
+coef_table$Order1 <- "Total"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+summary1$term <- gsub("Burn.History", "", summary1$term)
+summary1$model <- gsub("m_", "", summary1$model)
+
+##################No ants
+df <- insect_2023_light %>% filter(Trap.Type=="Light") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+df <- df %>% filter(Order!="Hymenoptera")
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "TotalNoAnts")
+
+
+coef_table$Order1 <- "TotalNoAnts"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+summary1$term[summary1$term=="Burn.HistoryOnce-Burned"] <- "Once-Burned"
+summary1$term[summary1$term=="Burn.HistoryMulti-Burned"] <- "Multi-Burned"
+#######
+
+cols_to_round <- c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
+summary1[cols_to_round] <- lapply(summary1[cols_to_round], function(x) signif(x, 3))
+
+Light_2023_glmm1 <- summary1
+write.csv(Light_2023_glmm1, "insectresults_Light_2023_glmm1.csv", row.names = FALSE)
+Light_2023_glmm2 <- summary2
+write.csv(Light_2023_glmm2, "insectresults_Light_2023_glmm2.csv", row.names = FALSE)
+
+```
+
+```{r Light combined}
+df <- insect %>%filter(Trap.Type=="Light")  %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Once-Burned"] <- "Burned"
+
+df$Burn.History <- factor(df$Burn.History)
+df$Comparison <- as.factor(df$Comparison)
+
+
+results_list <- list()
+failed_orders <- character()
+
+for (o in unique(df$Order)) {
+
+  df_sub <- df %>%
+    filter(Order == o) %>%
+    droplevels()
+
+  # Minimum checks
+  if (nrow(df_sub) < 3 ||
+      nlevels(df_sub$Burn.History) < 2 ||
+      nlevels(df_sub$Comparison) < 2) {
+    failed_orders <- c(failed_orders, o)
+    next
+  }
+
+  ## ---- Fit Poisson GLMM ----
+  m_pois <- tryCatch(
+    glmer(
+      Total1 ~ Burn.History + (1 | Comparison),
+      data = df_sub,
+      family = poisson,
+      control = glmerControl(optimizer = "bobyqa")
+    ),
+    error = function(e) NULL
+  )
+
+  ## ---- Fit NB GLMM ----
+  m_nb <- tryCatch(
+    glmmTMB(
+      Total1 ~ Burn.History + (1 | Comparison),
+      data = df_sub,
+      family = nbinom2
+    ),
+    error = function(e) NULL
+  )
+
+  ## ---- AIC comparison ----
+  aic_pois <- if (!is.null(m_pois)) AIC(m_pois) else NA
+  aic_nb   <- if (!is.null(m_nb) && m_nb$sdr$pdHess) AIC(m_nb) else NA
+
+  if (all(is.na(c(aic_pois, aic_nb)))) {
+    failed_orders <- c(failed_orders, o)
+    next
+  }
+
+  ## ---- Select best model ----
+  if (!is.na(aic_nb)) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+    coefs <- summary(best_model)$coefficients$cond
+    theta_val <- sigma(best_model)
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+    coefs <- summary(best_model)$coefficients
+    theta_val <- NA
+  }
+
+  ## ---- Extract both terms ----
+  terms_to_extract <- c(
+    "(Intercept)",
+    grep("^Burn.History", rownames(coefs), value = TRUE)[1]
+  )
+
+  for (t in terms_to_extract) {
+
+    if (!is.na(t) && t %in% rownames(coefs)) {
+      est  <- coefs[t, "Estimate"]
+      se   <- coefs[t, "Std. Error"]
+      zval <- coefs[t, "z value"]
+      pval <- coefs[t, "Pr(>|z|)"]
+    } else {
+      est <- se <- zval <- pval <- NA
+    }
+
+    # Rename term for output
+    term_label <- ifelse(t == "(Intercept)", "(Intercept)", "Burned")
+
+    sim <- simulateResiduals(best_model)
+    overdisp <- testDispersion(sim)
+
+    results_list[[length(results_list) + 1]] <- data.frame(
+      Order = o,
+      Best_Model = best_model_name,
+      Best_AIC = best_aic,
+      term = term_label,
+      Estimate = est,
+      Std_Error = se,
+      Z_value = zval,
+      P_value = pval,
+      Overdisperion_pval = overdisp$p.value,
+      Theta = theta_val,
+      stringsAsFactors = FALSE
+    )
+  }
+}
+# Combine safely
+results_df <- bind_rows(results_list)
+
+# Convert to data frame
+LightResults_Total<- bind_rows(lapply(results_list, as.data.frame))
+LightResults_Total
+
+
+
+
+#########################Total capture sig
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance, Trap.number) %>%
+  summarise(Total1_sum = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+  
+  # Fit models
+  m_pois <- tryCatch(
+    glmer(
+      Total1_sum ~ Burn.History + (1 | Comparison),
+      data = df_sub,
+      family = poisson
+    ),
+    error = function(e) NULL
+  )
+
+  ## ---- Fit NB GLMM ----
+  m_nb <- tryCatch(
+    glmmTMB(
+      Total1_sum ~ Burn.History + (1 | Comparison),
+      data = df_sub,
+      family = nbinom2
+    ),
+    error = function(e) NULL
+  )
+
+  ## ---- AIC comparison ----
+  aic_pois <- if (!is.null(m_pois)) AIC(m_pois) else NA
+  aic_nb   <- if (!is.null(m_nb) && m_nb$sdr$pdHess) AIC(m_nb) else NA
+ # Select best model
+ ## ---- Select best model ----
+  if (!is.na(aic_nb) && (is.na(aic_pois) || aic_nb < aic_pois)) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+    coefs <- summary(best_model)$coefficients$cond
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+    coefs <- summary(best_model)$coefficients
+  }
+
+    # Extract coefficient info for Burn.HistoryBurned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+best_model_name
+
+#########################Total NO ANT capture sig
+collapsed_df <- df %>% filter(Trap.Type=="Light") %>% filter(Order!="Hymenoptera")%>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance, Trap.number) %>%
+  summarise(Total1_sum = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+  # Fit models
+  m_pois <- tryCatch(
+    glmer(
+      Total1_sum ~ Burn.History + (1 | Comparison),
+      data = df_sub,
+      family = poisson
+    ),
+    error = function(e) NULL
+  )
+
+  ## ---- Fit NB GLMM ----
+  m_nb <- tryCatch(
+    glmmTMB(
+      Total1_sum ~ Burn.History + (1 | Comparison),
+      data = df_sub,
+      family = nbinom2
+    ),
+    error = function(e) NULL
+  )
+
+  ## ---- AIC comparison ----
+  aic_pois <- if (!is.null(m_pois)) AIC(m_pois) else NA
+  aic_nb   <- if (!is.null(m_nb) && m_nb$sdr$pdHess) AIC(m_nb) else NA
+ # Select best model
+ ## ---- Select best model ----
+  if (!is.na(aic_nb) && (is.na(aic_pois) || aic_nb < aic_pois)) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+    coefs <- summary(best_model)$coefficients$cond
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+    coefs <- summary(best_model)$coefficients
+  }
+
+    # Extract coefficient info for Burn.HistoryBurned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+best_model_name
+
+
+#########Total counts
+#df1 <- df %>% filter(Transect=="T1")
+#df2 <- rbind(df, df1)
+summary_wide <- df %>%
+  group_by(Order, Burn.History) %>%
+  summarise(
+    Total1_sum = mean(Total1, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  pivot_wider(
+    names_from  = Burn.History,
+    values_from = Total1_sum,
+    values_fill = 0
+  )
+#view(summary_wide)
+```
+
+
+```{r Sticky Totals}
+fit_and_select <- function(df) {
+
+  # Fit Poisson first (fallback model)
+  m_pois <- glmer(
+    Total1 ~ Burn.History + (1 | Comparison),
+    data = df,
+    family = poisson)
+
+  # Try Negative Binomial model
+  m_nb <- tryCatch(
+    glmmTMB(
+      Total1 ~ Burn.History + (1 | Comparison),
+      data = df,
+      family = nbinom2),
+    error = function(e) NULL)
+
+  # Always prefer NB if it fit successfully
+  if (!is.null(m_nb)) {
+
+
+sim <- simulateResiduals(m_pois)    
+disptest<- testDispersion(sim)
+
+    list(
+      best_model_name = "m_nb",
+      best_model = m_nb,
+      AIC_table = AIC(m_pois, m_nb),
+      poisson = m_pois,
+      nb = m_nb,
+      zinb = NULL,
+      zinb2 = NULL, 
+      Overdisp_p = disptest$p.value)
+
+  } else {
+
+    # Fallback to Poisson only if NB fails
+    list(
+      best_model_name = "m_pois",
+      best_model = m_pois,
+      AIC_table = AIC(m_pois),
+      poisson = m_pois,
+      nb = NULL,
+      zinb = NULL,
+      zinb2 = NULL,
+      Overdisp_p = "NA")}
+}
+
+df <- insect %>% filter(Trap.Type=="Sticky") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Once-Burned"] <- "Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+
+df$Burn.History <- factor(df$Burn.History)
+df$Comparison <- factor(df$Comparison)
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance, Order) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+df <- df_sub %>%
+  group_by(Order) %>%
+  filter(sum(Total1, na.rm = TRUE) > 0) %>%
+  ungroup()
+
+extract_model_stats <- function(model) {
+  coefs <- if (inherits(model, "glmerMod")) {
+    as.data.frame(summary(model)$coefficients)
+  } else {
+    as.data.frame(summary(model)$coefficients$cond)
+  }
+
+  list(
+    coef_table = coefs,
+    p_values = coefs$`Pr(>|z|)`
+  )
+}
+
+
+orders <- unique(df$Order)
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+
+  # basic data checks
+  if (
+    nrow(df_o) < 5 ||
+    length(unique(df_o$Burn.History)) < 2 ||
+    length(unique(df_o$TotalInd)) < 2
+  ) {
+    return(NULL)
+  }
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Burned")
+  )
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+
+  # overdispersion test
+  sim <- simulateResiduals(results$best_model)
+  disptest <- testDispersion(sim)
+
+  # extract theta if model has one (e.g. negative binomial)
+  theta_val <- NA
+
+  if (inherits(results$best_model, "glmerMod")) {
+    # MASS::glmer.nb models
+    if (!is.null(results$best_model@theta)) {
+      theta_val <- getME(results$best_model, "glmer.nb.theta")
+    }
+  }
+
+  if (inherits(results$best_model, "glmmTMB")) {
+    # glmmTMB negative binomial models
+    theta_val <- sigma(results$best_model)
+  }
+
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name,
+      Overdisp_p = disptest$p.value,
+      Theta = theta_val
+    ) %>%
+    dplyr::select(Order1, term, everything())
+
+})
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Burned` <- signif(summary2$`p_Burned`, 2)
+summary2$`p_Burned` <- signif(summary2$`p_Burned`, 2)
+
+StickyResults_Total <- summary1
+
+#################Total
+df <- insect %>% filter(Trap.Type=="Sticky") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Once-Burned"] <- "Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+
+df$Burn.History <- factor(df$Burn.History)
+df$Comparison <- factor(df$Comparison)
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1_sum = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+df_sub$Comparison <- as.factor(df_sub$Comparison)
+  
+  # Fit models
+  m_pois <- glmer(Total1_sum ~ Burn.History + (1|Comparison), data = df_sub, family = poisson)
+  m_nb <- tryCatch(glmmTMB(Total1_sum ~ Burn.History +(1|Comparison), family=nbinom2,data = df_sub),
+                   error = function(e) NULL)
+  aic_pois <- AIC(m_pois)
+  aic_nb <- if (!is.null(m_nb)) AIC(m_nb) else NA
+  # Select best model
+  if (!is.na(aic_nb) && aic_nb < aic_pois) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+  }
+  # Extract coefficient info for Burn.HistoryBurned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+model_summary <- summary(best_model)
+
+coef_df <- as.data.frame(model_summary$coefficients$cond)
+coef_df$Term <- rownames(coef_df)
+coef_df <- coef_df[, c("Term", setdiff(names(coef_df), "Term"))]
+StickyTotal_Totalsum <- coef_df
+
+# keep term names as a column
+coef_df$Term <- rownames(coef_df)
+
+#################Total No Ants
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>% filter(Order!="Hymenoptera")%>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1_sum = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+df_sub$Comparison <- as.factor(df_sub$Comparison)
+  
+  # Fit models
+  m_pois <- glmer(Total1_sum ~ Burn.History + (1|Comparison), data = df_sub, family = poisson)
+  m_nb <- tryCatch(glmmTMB(Total1_sum ~ Burn.History +(1|Comparison), family=nbinom2,data = df_sub),
+                   error = function(e) NULL)
+  aic_pois <- AIC(m_pois)
+  aic_nb <- if (!is.null(m_nb)) AIC(m_nb) else NA
+  # Select best model
+  if (!is.na(aic_nb) && aic_nb < aic_pois) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+  }
+  # Extract coefficient info for Burn.HistoryBurned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+model_summary <- summary(best_model)
+
+coef_df <- as.data.frame(model_summary$coefficients$cond)
+coef_df$Term <- rownames(coef_df)
+coef_df <- coef_df[, c("Term", setdiff(names(coef_df), "Term"))]
+StickyTotal_NoAntssum <- coef_df
+
+######Total counts
+#df1 <- df %>% filter(Transect=="T1")
+#df2 <- rbind(df, df1)
+summary_wide <- df %>%
+  group_by(Order, Burn.History) %>%
+  summarise(
+    Total1_sum = mean(Total1, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  pivot_wider(
+    names_from  = Burn.History,
+    values_from = Total1_sum,
+    values_fill = 0
+  )
+#view(summary_wide)
+```
+
+```{r Sticky 2023 glmms}
+df <- insect_2023_stickypitfall %>% filter(Trap.Type=="Sticky") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+
+df$Burn.History <- factor(df$Burn.History)
+
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+####LOOP BY ORDERS#########################
+library(purrr)
+
+extract_model_stats <- function(model) {
+  coefs <- if (inherits(model, "glmerMod")) {
+    as.data.frame(summary(model)$coefficients)
+  } else {
+    as.data.frame(summary(model)$coefficients$cond)
+  }
+
+  list(
+    coef_table = coefs,
+    p_values = coefs$`Pr(>|z|)`
+  )
+}
+
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance,Order) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+df <- df_sub %>%
+  group_by(Order) %>%
+  filter(sum(Total1, na.rm = TRUE) > 0) %>%
+  ungroup()
+
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+
+  # basic data checks
+  if (
+    nrow(df_o) < 5 ||
+    length(unique(df_o$Burn.History)) < 2 ||
+    length(unique(df_o$TotalInd)) < 2   
+  ) {
+    return(NULL)
+  }
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Once-Burned", "Multi-Burned")
+  )
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name
+    ) %>%
+   dplyr::select(Order1, term, everything())
+})
+
+
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Once-Burned` <- signif(summary2$`p_Once-Burned`, 2)
+summary2$`p_Multi-Burned` <- signif(summary2$`p_Multi-Burned`, 2)
+
+
+################################
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "Total")
+
+
+coef_table$Order1 <- "Total"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+summary1$term <- gsub("Burn.History", "", summary1$term)
+summary1$model <- gsub("m_", "", summary1$model)
+
+##################No ants
+df <- insect_2023_stickypitfall %>% filter(Trap.Type=="Sticky") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+df <- df %>% filter(Order!="Hymenoptera")
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "TotalNoAnts")
+
+
+coef_table$Order1 <- "TotalNoAnts"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+#######
+
+cols_to_round <- c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
+summary1[cols_to_round] <- lapply(summary1[cols_to_round], function(x) signif(x, 3))
+
+Sticky_2023_glmm1 <- summary1
+write.csv(Sticky_2023_glmm1, "insectresults_Sticky_2023_glmm1.csv", row.names = FALSE)
+Sticky_2023_glmm2 <- summary2
+write.csv(Sticky_2023_glmm2, "insectresults_Sticky_2023_glmm2.csv", row.names = FALSE)
+```
+
+```{r Sticky 2022 glmms}
+df <- insect_2022_stickypitfall %>% filter(Trap.Type=="Sticky") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+
+df$Burn.History <- factor(df$Burn.History)
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+####LOOP BY ORDERS#########################
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance,Order) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+df <- df_sub %>%
+  group_by(Order) %>%
+  filter(sum(Total1, na.rm = TRUE) > 0) %>%
+  ungroup()
+
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+
+  # basic data checks
+  if (
+    nrow(df_o) < 5 ||
+    length(unique(df_o$Burn.History)) < 2 ||
+    length(unique(df_o$TotalInd)) < 2   
+  ) {
+    return(NULL)
+  }
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Once-Burned", "Multi-Burned")
+  )
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name
+    ) %>%
+   dplyr::select(Order1, term, everything())
+})
+
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Once-Burned` <- signif(summary2$`p_Once-Burned`, 2)
+summary2$`p_Multi-Burned` <- signif(summary2$`p_Multi-Burned`, 2)
+
+
+################################
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "Total")
+
+
+coef_table$Order1 <- "Total"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+summary1$term <- gsub("Burn.History", "", summary1$term)
+summary1$model <- gsub("m_", "", summary1$model)
+
+##################No ants
+df <- insect_2022_stickypitfall %>% filter(Trap.Type=="Sticky") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+df <- df %>% filter(Order!="Hymenoptera")
+collapsed_df <- df %>% filter(Trap.Type=="Sticky") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "TotalNoAnts")
+
+
+coef_table$Order1 <- "TotalNoAnts"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+#######
+
+cols_to_round <- c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
+summary1[cols_to_round] <- lapply(summary1[cols_to_round], function(x) signif(x, 3))
+
+Sticky_2022_glmm1 <- summary1
+write.csv(Sticky_2022_glmm1, "insectresults_Sticky_2022_glmm1.csv", row.names = FALSE)
+Sticky_2022_glmm2 <- summary2
+write.csv(Sticky_2022_glmm2, "insectresults_Sticky_2022_glmm2.csv", row.names = FALSE)
+
+```
+
+
+```{r Pitfall Totals}
+df <- insect %>% filter(Trap.Type=="Pitfall") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Once-Burned"] <- "Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+
+df$Burn.History <- factor(df$Burn.History)
+df$Comparison <- factor(df$Comparison)
+
+collapsed_df <- df %>% filter(Trap.Type=="Pitfall") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance,Order) %>%
+  summarise(Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df <- collapsed_df
+
+df <- df %>%
+  group_by(Order) %>%
+  filter(sum(Total1, na.rm = TRUE) > 0) %>%
+  ungroup()
+
+extract_model_stats <- function(model) {
+  coefs <- if (inherits(model, "glmerMod")) {
+    as.data.frame(summary(model)$coefficients)
+  } else {
+    as.data.frame(summary(model)$coefficients$cond)
+  }
+
+  list(
+    coef_table = coefs,
+    p_values = coefs$`Pr(>|z|)`
+  )
+}
+
+
+orders <- unique(df$Order)
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+
+  # basic data checks
+  if (
+    nrow(df_o) < 5 ||
+    length(unique(df_o$Burn.History)) < 2 ||
+    length(unique(df_o$Total1)) < 2
+  ) {
+    return(NULL)
+  }
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Burned")
+  )
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+
+  # overdispersion test
+  sim <- simulateResiduals(results$best_model)
+  disptest <- testDispersion(sim)
+
+  # extract theta / dispersion parameter when available
+  theta_val <- NA_real_
+
+  if ("glmmTMB" %in% class(results$best_model)) {
+    theta_val <- sigma(results$best_model)
+  }
+
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name,
+      Overdisp_p = disptest$p.value,
+      Theta = theta_val
+    ) %>%
+    dplyr::select(Order1, term, everything())
+
+})
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Burned` <- signif(summary2$`p_Burned`, 2)
+summary2$`p_Burned` <- signif(summary2$`p_Burned`, 2)
+
+
+PitfallResults_Total <- summary1
+#################Total
+df <- insect %>% filter(Trap.Type=="Pitfall") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Burned"
+df$Burn.History[df$Burn.History=="Once-Burned"] <- "Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+
+df$Burn.History <- factor(df$Burn.History)
+df$Comparison <- factor(df$Comparison)
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Pitfall") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1_sum = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+df_sub$Comparison <- as.factor(df_sub$Comparison)
+  
+  # Fit models
+  m_pois <- glmer(Total1_sum ~ Burn.History + (1|Comparison), data = df_sub, family = poisson)
+  m_nb <- tryCatch(glmmTMB(Total1_sum ~ Burn.History +(1|Comparison), family=nbinom2,data = df_sub),
+                   error = function(e) NULL)
+  aic_pois <- AIC(m_pois)
+  aic_nb <- if (!is.null(m_nb)) AIC(m_nb) else NA
+  # Select best model
+  if (!is.na(aic_nb) && aic_nb < aic_pois) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+  }
+  # Extract coefficient info for Burn.HistoryBurned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+
+#################Total No Ants
+collapsed_df <- df %>% filter(Trap.Type=="Pitfall") %>% filter(Order!="Hymenoptera")%>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1_sum = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+df_sub$Comparison <- as.factor(df_sub$Comparison)
+  
+  # Fit models
+  m_pois <- glmer(Total1_sum ~ Burn.History + (1|Comparison), data = df_sub, family = poisson)
+  m_nb <- tryCatch(glmmTMB(Total1_sum ~ Burn.History +(1|Comparison), family=nbinom2,data = df_sub),
+                   error = function(e) NULL)
+  aic_pois <- AIC(m_pois)
+  aic_nb <- if (!is.null(m_nb)) AIC(m_nb) else NA
+  # Select best model
+  if (!is.na(aic_nb) && aic_nb < aic_pois) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+  }
+  # Extract coefficient info for Burn.HistoryBurned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+
+######Total counts
+#df1 <- df %>% filter(Transect=="T1")
+#df2 <- rbind(df, df1)
+summary_wide <- df %>%
+  group_by(Order, Burn.History) %>%
+  summarise(
+    Total1_sum = mean(Total1, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  pivot_wider(
+    names_from  = Burn.History,
+    values_from = Total1_sum,
+    values_fill = 0
+  )
+#view(summary_wide)
+
+```
+
+```{r Pitfall 2023 glmms}
+df <- insect_2023_stickypitfall %>% filter(Trap.Type=="Pitfall") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+collapsed_df <- df %>% filter(Trap.Type=="Pitfall") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+  
+  # Fit models
+  m_pois <- glmer(Total1 ~ Burn.History + (1|Comparison), data = df_sub, family = poisson)
+  m_nb <- tryCatch(glmmTMB(Total1 ~ Burn.History +(1|Comparison), family=nbinom2, data = df_sub),
+                   error = function(e) NULL)
+  aic_pois <- AIC(m_pois)
+  aic_nb <- if (!is.null(m_nb)) AIC(m_nb) else NA
+  # Select best model
+  if (!is.na(aic_nb) && aic_nb < aic_pois) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+  }
+  # Extract coefficient info for Burn.HistoryMulti-Burned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+
+
+
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+####LOOP BY ORDERS#########################
+collapsed_df <- df %>% filter(Trap.Type=="Pitfall") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance,Order) %>%
+  summarise(TotalInd = sum(TotalInd, na.rm = TRUE), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+
+df <- df_sub %>%
+  group_by(Order) %>%
+  filter(sum(Total1, na.rm = TRUE) > 0) %>%
+  ungroup()
+
+extract_model_stats <- function(model) {
+  coefs <- if (inherits(model, "glmerMod")) {
+    as.data.frame(summary(model)$coefficients)
+  } else {
+    as.data.frame(summary(model)$coefficients$cond)
+  }
+
+  list(
+    coef_table = coefs,
+    p_values = coefs$`Pr(>|z|)`
+  )
+}
+
+
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+
+  # basic data checks
+  if (
+    nrow(df_o) < 5 ||
+    length(unique(df_o$Burn.History)) < 2 ||
+    length(unique(df_o$TotalInd)) < 2   
+  ) {
+    return(NULL)
+  }
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Once-Burned", "Multi-Burned")
+  )
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name
+    ) %>%
+   dplyr::select(Order1, term, everything())
+})
+
+
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Once-Burned` <- signif(summary2$`p_Once-Burned`, 2)
+summary2$`p_Multi-Burned` <- signif(summary2$`p_Multi-Burned`, 2)
+
+
+################################
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "Total")
+
+
+coef_table$Order1 <- "Total"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+
+
+##################No ants
+df <- insect_2023_stickypitfall %>% filter(Trap.Type=="Pitfall") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+df$Burn.History <- factor(df$Burn.History)
+
+df <- df %>% filter(Order!="Hymenoptera")
+collapsed_df <- df %>% filter(Trap.Type=="Pitfall") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub<- collapsed_df
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "TotalNoAnts")
+
+
+coef_table$Order1 <- "TotalNoAnts"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+
+##########
+
+
+summary1$term <- gsub("Burn.History", "", summary1$term)
+summary1$model <- gsub("m_", "", summary1$model)
+
+cols_to_round <- c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
+summary1[cols_to_round] <- lapply(summary1[cols_to_round], function(x) signif(x, 3))
+
+Pitfall_2023_glmm1 <- summary1
+write.csv(Pitfall_2023_glmm1, "insectresults_Pitfall_2023_glmm1.csv", row.names = FALSE)
+Pitfall_2023_glmm2 <- summary2
+write.csv(Pitfall_2023_glmm2, "insectresults_Pitfall_2023_glmm2.csv", row.names = FALSE)
+
+```
+
+```{r Pitfall 2022 glmms}
+df <- insect_2022_stickypitfall %>% filter(Trap.Type=="Pitfall") %>%filter(Transect!="T1C" & Transect!="T2C")
+df$Burn.History[df$Burn.History=="Unburned"] <- "1Unburned"
+df$Burn.History[df$Burn.History=="Twice-Burned"] <- "Multi-Burned"
+df$Burn.History[df$Burn.History=="Thrice-Burned"] <- "Multi-Burned"
+
+df$Trap.Location <- paste(df$Transect, "_",df$Distance)
+
+df$Burn.History <- factor(df$Burn.History)
+
+
+collapsed_df <- df %>% filter(Trap.Type=="Pitfall") %>%
+  group_by(Burn.History, Comparison, Year, Transect, Distance) %>%
+  summarise(TotalInd = sum(TotalInd), Total1 = sum(Total1, na.rm = TRUE), .groups = "drop")
+df_sub <- collapsed_df
+  
+  # Fit models
+  m_pois <- glmer(Total1 ~ Burn.History + (1|Comparison), data = df_sub, family = poisson)
+  m_nb <- tryCatch(glmmTMB(Total1 ~ Burn.History +(1|Comparison), family=nbinom2, data = df_sub),
+                   error = function(e) NULL)
+  aic_pois <- AIC(m_pois)
+  aic_nb <- if (!is.null(m_nb)) AIC(m_nb) else NA
+  # Select best model
+  if (!is.na(aic_nb) && aic_nb < aic_pois) {
+    best_model <- m_nb
+    best_model_name <- "NegBinom"
+    best_aic <- aic_nb
+  } else {
+    best_model <- m_pois
+    best_model_name <- "Poisson"
+    best_aic <- aic_pois
+  }
+  # Extract coefficient info for Burn.HistoryMulti-Burned
+  coefs <- summary(best_model)$coefficients
+summary(best_model)
+
+
+
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+####LOOP BY ORDERS#########################
+
+
+#df <- df %>% filter(Order!="Diptera" & Order!="Isoptera"& Order!="Neuroptera"& Order!="Opiliones"&Order!="Zygentoma")
+summary1 <- map_dfr(orders, function(o) {
+
+  df_o <- df %>% filter(Order == o)
+
+  # basic data checks
+  if (
+    nrow(df_o) < 5 ||
+    length(unique(df_o$Burn.History)) < 2 ||
+    length(unique(df_o$TotalInd)) < 2   
+  ) {
+    return(NULL)
+  }
+
+  df_o$Burn.History <- factor(
+    df_o$Burn.History,
+    levels = c("1Unburned", "Once-Burned", "Multi-Burned")
+  )|> droplevels()
+
+  results <- fit_and_select(df_o)
+  stats <- extract_model_stats(results$best_model)
+
+  coef_table <- stats$coef_table
+  print(o)
+coef_table
+  
+  coef_table %>%
+    mutate(
+      Order1 = o,
+      term = rownames(coef_table),
+      model = results$best_model_name
+    ) %>%
+   dplyr::select(Order1, term, everything())
+})
+
+
+summary2 <- summary1 %>%
+  filter(grepl("^Burn.History", term)) %>%
+ dplyr::select(Order1, term, p_value = `Pr(>|z|)`) %>%
+  mutate(BurnLevel = gsub("Burn.History", "", term)) %>%
+ dplyr::select(Order1, BurnLevel, p_value) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  arrange(Order1)
+
+summary2$`p_Once-Burned` <- signif(summary2$`p_Once-Burned`, 2)
+summary2$`p_Multi-Burned` <- signif(summary2$`p_Multi-Burned`, 2)
+
+
+################################
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "Total")
+
+
+coef_table$Order1 <- "Total"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+
+
+
+##################No ants
+df <- df %>% filter(Order!="Hymenoptera")
+df_sub <- df
+results <- fit_and_select(df_sub)
+
+results$best_model_name[1]
+results$AIC_table
+summary(results$best_model)
+
+best_model <- results$best_model
+
+coef_table <- if (inherits(best_model, "glmerMod")) {
+  as.data.frame(summary(best_model)$coefficients)
+} else {
+  as.data.frame(summary(best_model)$coefficients$cond)
+}
+
+coef_row <- coef_table %>%
+  as.data.frame() %>%
+  mutate(term = rownames(coef_table)) %>%
+  filter(grepl("^Burn.History", term)) %>%
+  mutate(
+    BurnLevel = gsub("Burn.History", "", term)
+  ) %>%
+ dplyr::select(BurnLevel, p_value = `Pr(>|z|)`) %>%
+  tidyr::pivot_wider(
+    names_from = BurnLevel,
+    values_from = p_value,
+    names_prefix = "p_"
+  ) %>%
+  mutate(Order1 = "TotalNoAnts")
+
+
+coef_table$Order1 <- "TotalNoAnts"
+coef_table$term <- rownames(coef_table)
+coef_table$model <- results$best_model_name[1]
+
+
+summary2 <- rbind(summary2, coef_row)
+summary1 <- bind_rows(summary1, coef_table)
+
+##########
+
+summary1$term <- gsub("Burn.History", "", summary1$term)
+summary1$model <- gsub("m_", "", summary1$model)
+
+cols_to_round <- c("Estimate", "Std. Error", "z value", "Pr(>|z|)")
+summary1[cols_to_round] <- lapply(summary1[cols_to_round], function(x) signif(x, 3))
+
+Pitfall_2022_glmm1 <- summary1
+write.csv(Pitfall_2022_glmm1, "insectresults_Pitfall_2022_glmm1.csv", row.names = FALSE)
+Pitfall_2022_glmm2 <- summary2
+write.csv(Pitfall_2022_glmm2, "insectresults_Pitfall_2022_glmm2.csv", row.names = FALSE)
+
+```
+
+```{r figures Total}
+LightTotal_Total <- data.frame(
+  Order = c("Total", "Total", "NoAnts", "NoAnts"),
+  term = c("(Intercept)", "Burned", "(Intercept)", "Burned"),
+  Estimate = c(6.36, 0.344, 6.26, 0.343),
+  Std_Error = c(0.299, 0.315, 0.326, 0.298),
+  Z_value = c(21.3, 1.09, 19.2, 1.15),
+  P_value = c("<2e-16", "0.274", "<2e-16", "0.25"),
+  stringsAsFactors = FALSE)
+LightResults2_Total <- rbind(LightResults_Total %>% dplyr::select(-Theta, -Overdisperion_pval,-Best_Model,-Best_AIC), LightTotal_Total)
+LightResults2_Total <- LightResults2_Total %>% filter(term!="(Intercept)")
+LightResults2_Total <- LightResults2_Total %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order %in% c("Araneae", "Mantodea", "Odonata"), NA, .) ))
+#removing with 4 and below
+
+library(forcats)
+
+Light_plot <- LightResults2_Total %>%
+  filter(!is.na(Estimate)) %>%
+  mutate(
+    lower = Estimate - 1.96 * Std_Error,
+    upper = Estimate + 1.96 * Std_Error,
+    color_group = ifelse(Estimate > 0, "positive", "negative"))
+
+base_order <- Light_plot %>%
+  filter(!Order %in% c("Total", "NoAnts")) %>%
+  arrange(desc(Estimate)) %>%
+  pull(Order)
+final_order <- c(base_order, "Total", "NoAnts")
+Light_plot$Order <- factor(Light_plot$Order, levels = final_order)
+
+ggplot(Light_plot, aes(x = Estimate, y = Order, fill = color_group)) +
+  geom_col(color = "black", linewidth = 0.3) +
+  geom_errorbarh(aes(xmin = lower, xmax = upper), height = 0.2, color="#999999") +
+  scale_fill_manual(values = c("positive" = "#F24444", "negative" = "#67B8CF"))  +
+  geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.7)+
+  coord_cartesian(xlim = c(-1.25, 1.25)) +
+  theme_minimal() +
+  labs(
+    x = "Estimate",
+    y = "Order",
+    title = "Changes in Light Trap Capture Rate"
+  ) +
+  guides(fill = "none") +
+  scale_y_discrete(limits = rev(levels(Light_plot$Order)))
+
+
+
+
+
+PitfallTotal_Total<- data.frame(
+  Order = c("Total", "Total", "NoAnts", "NoAnts"),
+  term = c("(Intercept)", "Burned", "(Intercept)", "Burned"),
+  Estimate = c(3.34, -0.79, 0.877, 0.521),
+  Std_Error = c(0.194, 0.233, 0.147, 0.192),
+  Z_value = c(17.3, -3.4, 5.95, 2.72),
+  P_value = c("<2e-16", "0.000685", "2.61E-09", "0.00654"),
+  stringsAsFactors = FALSE)
+PitfallResults_Total2 <- PitfallResults_Total %>%
+  rename(
+    Order = Order1,
+    Std_Error = `Std. Error`,
+    Z_value = `z value`,
+    P_value = `Pr(>|z|)`)
+PitfallResults2_Total <- rbind(PitfallResults_Total2 %>% dplyr::select(-Theta, -Overdisp_p, -model), PitfallTotal_Total)
+PitfallResults2_Total <- PitfallResults2_Total %>% filter(term!="(Intercept)")
+PitfallResults2_Total <- PitfallResults2_Total %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order %in% c("Chilopoda", "Diptera", "Diplopoda", "Mantodea","Isopoda", "Lepidoptera", "Neuroptera", "Opiliones"), NA, .) ))
+#excluding 5 and under
+
+Pitfall_plot <- PitfallResults2_Total %>%
+  filter(!is.na(Estimate)) %>%
+  mutate(
+    lower = Estimate - 1.96 * Std_Error,
+    upper = Estimate + 1.96 * Std_Error,
+    color_group = ifelse(Estimate > 0, "positive", "negative"))
+
+base_order <- Pitfall_plot %>%
+  filter(!Order %in% c("Total", "NoAnts")) %>%
+  arrange(desc(Estimate)) %>%
+  pull(Order)
+final_order <- c(base_order, "Total", "NoAnts")
+Pitfall_plot$Order <- factor(Pitfall_plot$Order, levels = final_order)
+
+ggplot(Pitfall_plot, aes(x = Estimate, y = Order, fill = color_group))  +
+  geom_col(color = "black", linewidth = 0.3)+
+  geom_errorbarh(aes(xmin = lower, xmax = upper), height = 0.2, color="#999999") +
+  scale_fill_manual(values = c("positive" = "#F24444", "negative" = "#67B8CF"))  +
+  geom_vline(xintercept = 0, linetype = "dashed", linewidth = 01.1) +
+  coord_cartesian(xlim = c(-1.25, 1.25)) +
+  theme_minimal() +
+  labs(
+    x = "Estimate",
+    y = "Order",
+    title = "Changes in Pitfall Trap Capture Rate"
+  ) +
+  guides(fill = "none") +
+  scale_y_discrete(limits = rev(levels(Pitfall_plot$Order)))
+
+
+
+
+
+
+StickyTotal_Total <- data.frame(
+  Order = c("Total", "Total", "NoAnts", "NoAnts"),
+  term = c("(Intercept)", "Burned", "(Intercept)", "Burned"),
+  Estimate = c(2.17, 0.141, 1.8, 0.311),
+  Std_Error = c(0.152, 0.164, 0.185, 0.157),
+  Z_value = c(14.3, 0.862, 9.71, 1.98),
+  P_value = c("<2e-16", "0.389", "<2e-16", "0.0474"),
+  stringsAsFactors = FALSE)
+StickyResults_Total2 <- StickyResults_Total %>%
+  rename(
+    Order = Order1,
+    Std_Error = `Std. Error`,
+    Z_value = `z value`,
+    P_value = `Pr(>|z|)`)
+StickyResults2_Total <- rbind(StickyResults_Total2 %>% dplyr::select(-Theta, -Overdisp_p, -model), StickyTotal_Total)
+StickyResults2_Total <- StickyResults2_Total %>% filter(term!="(Intercept)")
+StickyResults2_Total <- StickyResults2_Total %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order %in% c("Chilopoda", "Zygentoma"), NA, .) ))
+
+
+Sticky_plot <- StickyResults2_Total %>%
+  filter(!is.na(Estimate)) %>%
+  mutate(
+    lower = Estimate - 1.96 * Std_Error,
+    upper = Estimate + 1.96 * Std_Error,
+    color_group = ifelse(Estimate > 0, "positive", "negative"))
+
+base_order <- Sticky_plot %>%
+  filter(!Order %in% c("Total", "NoAnts")) %>%
+  arrange(desc(Estimate)) %>%
+  pull(Order)
+final_order <- c(base_order, "Total", "NoAnts")
+Sticky_plot$Order <- factor(Sticky_plot$Order, levels = final_order)
+
+ggplot(Sticky_plot, aes(x = Estimate, y = Order, fill = color_group))  +
+  geom_col(color = "black", linewidth = 0.3) +
+  geom_errorbarh(aes(xmin = lower, xmax = upper), height = 0.2, color="#999999") +
+  scale_fill_manual(values = c("positive" = "#F24444", "negative" = "#67B8CF"))  +
+  geom_vline(xintercept = 0, linetype = "dashed", linewidth = 0.7) +
+    coord_cartesian(xlim = c(-1.25, 1.25)) +
+  theme_minimal() +
+  labs(
+    x = "Estimate",
+    y = "Order",
+    title = "Changes in Sticky Trap Capture Rate"
+  ) +
+  guides(fill = "none") +
+  scale_y_discrete(limits = rev(levels(Sticky_plot$Order)))
+
+```
+
+```{r figures other}
+LightResults_2022 <- Light_2022_glmm1 %>% filter(term!="(Intercept)")
+LightResults_2022$Trap.type <- "Light"
+LightResults_2022$Year <- "2022"
+
+LightResults_2023 <- Light_2023_glmm1 %>% filter(term!="(Intercept)")
+LightResults_2023$Trap.type <- "Light"
+LightResults_2023$Year <- "2023"
+
+
+LightResultsSum <- rbind(LightResults_2022, LightResults_2023)
+LightResultsSum  <- LightResultsSum  %>% dplyr::select(-model) %>%
+  rename(
+    Order = Order1,
+    Std_Error = `Std. Error`,
+    Z_value = `z value`,
+    P_value = `Pr(>|z|)`)
+
+
+
+
+Pitfall_2022_glmm12 <- Pitfall_2022_glmm1 %>% dplyr::select(-model) %>%
+  rename(
+    Order = Order1,
+    Std_Error = `Std. Error`,
+    Z_value = `z value`,
+    P_value = `Pr(>|z|)`)
+Pitfall_2022_glmm12 <- Pitfall_2022_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order %in% c("Odonata", "Mantodea", "Chilopoda", "Diplopoda", "Isopoda", "Lepidoptera", "Scorpiones"), NA, .) ))
+Pitfall_2022_glmm12 <- Pitfall_2022_glmm12%>% filter(term!="(Intercept)")
+#getting rid of individual comparisons with 5 or fewer individuals
+Pitfall_2022_glmm12 <- Pitfall_2022_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order =="Coleoptera" & term=="Once-Burned" | Order =="Hemiptera" & term=="Multi-Burned", NA, .) ))
+Pitfall_2022_glmm12$Year <- "2022"
+Pitfall_2022_glmm12$Std_Error[Pitfall_2022_glmm12$Order=="Araneae" & Pitfall_2022_glmm12$term=="Once-Burned"] <- 0.4834938
+Pitfall_2022_glmm12$Z_value[Pitfall_2022_glmm12$Order=="Araneae" & Pitfall_2022_glmm12$term=="Once-Burned"] <- 0.06933428
+Pitfall_2022_glmm12$P_value[Pitfall_2022_glmm12$Order=="Araneae" & Pitfall_2022_glmm12$term=="Once-Burned"] <- 0.944723538
+Pitfall_2022_glmm12$Std_Error[Pitfall_2022_glmm12$Order=="Araneae" & Pitfall_2022_glmm12$term=="Multi-Burned"] <- 0.5393599
+Pitfall_2022_glmm12$Z_value[Pitfall_2022_glmm12$Order=="Araneae" & Pitfall_2022_glmm12$term=="Multi-Burned"] <- -0.56168348
+Pitfall_2022_glmm12$P_value[Pitfall_2022_glmm12$Order=="Araneae" & Pitfall_2022_glmm12$term=="Multi-Burned"] <- 0.574331689
+
+Pitfall_2023_glmm12 <- Pitfall_2023_glmm1 %>% dplyr::select(-model) %>%
+  rename(
+    Order = Order1,
+    Std_Error = `Std. Error`,
+    Z_value = `z value`,
+    P_value = `Pr(>|z|)`)
+Pitfall_2023_glmm12 <- Pitfall_2023_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order %in% c("Odonata", "Mantodea", "Chilopoda", "Diplopoda", "Diptera", "Isopoda", "Lepidoptera", "Opiliones", "Neuroptera", "Scorpiones"), NA, .) ))
+Pitfall_2023_glmm12 <- Pitfall_2023_glmm12%>% filter(term!="(Intercept)")
+#getting rid of individual comparisons with 5 or fewer individuals
+Pitfall_2023_glmm12 <- Pitfall_2023_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order =="Blattodea" & term=="Once-Burned" , NA, .) ))
+Pitfall_2023_glmm12$Year <- "2023"
+
+PitfallResultsSum <- rbind(Pitfall_2022_glmm12, Pitfall_2023_glmm12)
+PitfallResultsSum$Trap.type <- "Pitfall"
+
+
+
+Sticky_2022_glmm12 <- Sticky_2022_glmm1 %>% dplyr::select(-model) %>%
+  rename(
+    Order = Order1,
+    Std_Error = `Std. Error`,
+    Z_value = `z value`,
+    P_value = `Pr(>|z|)`)
+Sticky_2022_glmm12 <- Sticky_2022_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order %in% c("Odonata", "Mantodea", "Chilopoda", "Diplopoda", "Isopoda", "Opiliones", "Orthoptera", "Zygentoma"), NA, .) ))
+Sticky_2022_glmm12 <- Sticky_2022_glmm12%>% filter(term!="(Intercept)")
+#getting rid of individual comparisons with 5 or fewer individuals
+Sticky_2022_glmm12 <- Sticky_2022_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order =="Blattodea" & term=="Once-Burned" | Order =="Coleoptera" & term=="Multi-Burned" | Order =="Lepidoptera" & term=="Multi-Burned", NA, .) ))
+Sticky_2022_glmm12$Year <- "2022"
+
+Sticky_2023_glmm12 <- Sticky_2023_glmm1 %>% dplyr::select(-model) %>%
+  rename(
+    Order = Order1,
+    Std_Error = `Std. Error`,
+    Z_value = `z value`,
+    P_value = `Pr(>|z|)`)
+Sticky_2023_glmm12 <- Sticky_2023_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order %in% c("Blattodea", "Odonata", "Mantodea", "Chilopoda", "Diplopoda", "Isopoda", "Scorpiones", "Opiliones"), NA, .) ))
+Sticky_2023_glmm12 <- Sticky_2023_glmm12%>% filter(term!="(Intercept)")
+#getting rid of individual comparisons with 5 or fewer individuals
+Sticky_2023_glmm12 <- Sticky_2023_glmm12 %>%
+  mutate(across(
+    .cols = -c(Order, term),
+    .fns = ~ if_else(Order =="Orthoptera" & term=="Once-Burned", NA, .) ))
+Sticky_2023_glmm12$Year <- "2023"
+
+StickyResultsSum <- rbind(Sticky_2022_glmm12, Sticky_2023_glmm12)
+StickyResultsSum$Trap.type <- "Sticky"
+StickyResultsSum$term[StickyResultsSum$term=="Burn.HistoryOnce-Burned"] <- "Once-Burned"
+StickyResultsSum$term[StickyResultsSum$term=="Burn.HistoryMulti-Burned"] <- "Multi-Burned"
+
+#StickyResultsSum 
+#PitfallResultsSum 
+#LightResultsSum 
+
+TotalResults <- rbind(StickyResultsSum ,PitfallResultsSum ,LightResultsSum )
+```
+
+
+```{r Total Compilation}
+library(forcats)
+
+TotalResults1 <- TotalResults %>% filter(Order != "Chilopoda" & Order != "Diplopoda" & Order != "Isopoda" & Order != "Mantodea" & Order != "Odonata" & Order != "Opiliones" & Order != "Scorpiones" & Order != "Zygentoma" )
+
+TotalResults2 <- TotalResults1 %>% filter(Order == "Araneae" | Order == "Blattodea" | Order == "Coleoptera" | Order == "Diptera" | Order == "Hemiptera" | Order == "Dermaptera"  )
+
+TotalResults3 <- TotalResults1 %>% filter(Order != "Araneae" & Order != "Blattodea" & Order != "Coleoptera" & Order != "Diptera" & Order != "Hemiptera" & Order != "Dermaptera"  )
+```
+
+```{r Orders graph1}
+group_levels <- c(
+  "Once-Burned_2022",
+  "Once-Burned_2023",
+  "Multi-Burned_2022",
+  "Multi-Burned_2023"
+)
+
+group_labels <- c(
+  "Once-Burned\n2022",
+  "Once-Burned\n2023",
+  "Multi-Burned\n2022",
+  "Multi-Burned\n2023"
+)
+
+# all trap types you want represented every time
+trap_levels <- c("Light", "Sticky", "Pitfall")
+
+df_plot <- TotalResults2 %>%
+  filter(term %in% c("Once-Burned", "Multi-Burned")) %>%
+  mutate(
+    group_raw = paste(term, Year, sep = "_")
+  ) %>%
+  complete(
+    Order,
+    group_raw = group_levels,
+    Trap.type = trap_levels
+  ) %>%
+  mutate(
+    group = factor(group_raw,
+      levels = group_levels,
+      labels = group_labels
+    ),
+
+    lower = Estimate - 1.96 * Std_Error,
+    upper = Estimate + 1.96 * Std_Error
+  )
+
+# facet order alphabetically, Total last
+ord_levels <- sort(unique(as.character(df_plot$Order)))
+ord_levels <- c(setdiff(ord_levels, "Total"), "Total")
+df_plot$Order <- factor(df_plot$Order, levels = ord_levels)
+
+# fixed dodge object keeps equal widths
+pd <- position_dodge(width = 0.8)
+
+# --- Plot --------------------------------------------------------------------
+
+ggplot(df_plot,
+       aes(x = group, y = Estimate, group = Trap.type, fill = Trap.type)) +
+
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "black",
+    linewidth = 0.5
+  ) +
+
+  geom_col(
+    position = pd,
+    width = 0.65,
+    color = "black",
+    linewidth = 0.2,
+    na.rm = FALSE
+  ) +
+
+  geom_segment(
+    data = subset(df_plot, Trap.type == "Sticky" & !is.na(Estimate)),
+    aes(x = group, xend = group, y = 0, yend = Estimate),
+    inherit.aes = FALSE,
+    position = pd,
+    linetype = "dashed",
+    linewidth = 0.6
+  ) +
+
+  geom_segment(
+    data = subset(df_plot, Trap.type == "Pitfall" & !is.na(Estimate)),
+    aes(x = group, xend = group, y = 0, yend = Estimate),
+    inherit.aes = FALSE,
+    position = pd,
+    linetype = "dotted",
+    linewidth = 0.8
+  ) +
+
+  geom_errorbar(
+    aes(ymin = lower, ymax = upper),
+    position = pd,
+    width = 0.2,
+    na.rm = TRUE
+  ) +
+
+  facet_wrap(~Order, ncol = 1) +
+
+  coord_cartesian(ylim = c(-3, 3)) +
+
+  labs(
+    x = NULL,
+    y = "Estimate"
+  ) +
+
+  theme_minimal() 
+```
+
+```{r Orders graph2}
+df_plot <- TotalResults3 %>%
+  filter(term %in% c("Once-Burned", "Multi-Burned")) %>%
+  mutate(
+    group_raw = paste(term, Year, sep = "_")
+  ) %>%
+  complete(
+    Order,
+    group_raw = group_levels,
+    Trap.type = trap_levels
+  ) %>%
+  mutate(
+    group = factor(group_raw,
+      levels = group_levels,
+      labels = group_labels
+    ),
+
+    lower = Estimate - 1.96 * Std_Error,
+    upper = Estimate + 1.96 * Std_Error
+  )
+
+# facet order alphabetically, Total last
+ord_levels <- sort(unique(as.character(df_plot$Order)))
+ord_levels <- c(setdiff(ord_levels, "Total"), "Total")
+df_plot$Order <- factor(df_plot$Order, levels = ord_levels)
+
+# fixed dodge object keeps equal widths
+pd <- position_dodge(width = 0.8)
+
+
+# set Trap.type order
+df_plot$Trap.type <- factor(df_plot$Trap.type,
+                            levels = c("Pitfall", "Sticky", "Light"))
+
+# fixed dodge object keeps equal widths
+pd <- position_dodge(width = 0.8)
+
+ggplot(df_plot,
+       aes(x = group, y = Estimate, group = Trap.type, fill = Trap.type)) +
+
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "black",
+    linewidth = 0.5
+  ) +
+
+  geom_col(
+    position = pd,
+    width = 0.65,
+    color = "black",
+    linewidth = 0.2,
+    na.rm = FALSE
+  ) +
+
+  geom_segment(
+    data = subset(df_plot, Trap.type == "Sticky" & !is.na(Estimate)),
+    aes(x = group, xend = group, y = 0, yend = Estimate),
+    inherit.aes = FALSE,
+    position = pd,
+    linetype = "dashed",
+    linewidth = 0.6
+  ) +
+
+  geom_segment(
+    data = subset(df_plot, Trap.type == "Pitfall" & !is.na(Estimate)),
+    aes(x = group, xend = group, y = 0, yend = Estimate),
+    inherit.aes = FALSE,
+    position = pd,
+    linetype = "dotted",
+    linewidth = 0.8
+  ) +
+
+  geom_errorbar(
+    aes(ymin = lower, ymax = upper),
+    position = pd,
+    width = 0.2,
+    na.rm = TRUE
+  ) +
+
+  facet_wrap(~Order, ncol = 1) +
+
+  coord_cartesian(ylim = c(-3, 3)) +
+
+  labs(
+    x = NULL,
+    y = "Estimate"
+  ) +
+
+  theme_minimal() 
+
+```
